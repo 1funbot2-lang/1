@@ -8,6 +8,7 @@ from typing import Callable
 
 import keyring
 import minecraft_launcher_lib
+from minecraft_launcher_lib.exceptions import InvalidRefreshToken
 
 SERVICE = "KrisLauncher"
 TOKEN_KEY = "minecraft_refresh_token"
@@ -119,13 +120,18 @@ class MicrosoftAuthService:
             self._save_token(account["refresh_token"])
             self.session = account
             return account
-        except Exception:
+        except InvalidRefreshToken:
             self.session = None
             try:
                 keyring.delete_password(SERVICE, TOKEN_KEY)
             except Exception:
                 pass
             return None
+        except Exception as exc:
+            # Keep the refresh token on transient network/API failures.
+            raise AuthenticationError(
+                "Не удалось обновить Microsoft-сессию. Проверь подключение к интернету и повтори попытку."
+            ) from exc
 
     def sign_out(self):
         try:
