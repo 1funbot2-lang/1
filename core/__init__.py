@@ -1,0 +1,1 @@
+"""KrisLauncher core package."""
